@@ -40,7 +40,7 @@ export function tasksFor(skillId) {
 }
 
 export function progressRef(user, skillId) {
-    return doc(db, "USER", user.uid, "skills", skillId);
+    return doc(db, "UserProgress", user.uid, "skills", skillId);
 }
 
 export async function readProgress(user, skillId) {
