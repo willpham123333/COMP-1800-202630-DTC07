@@ -56,7 +56,7 @@ elmo-hikes/
 ├── styles/
 │   └── style.css
 ├── public/
-├── images/
+│   └── images/
 ├── index.html
 ├── package.json
 ├── README.md
