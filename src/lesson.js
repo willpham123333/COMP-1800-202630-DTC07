@@ -114,15 +114,20 @@ requireUser(async function(user) {
     const snapshot = await getDoc(doc(db, "skills", skillId));
     const skill = snapshot.data();
 
-    if (!skill || !skill.LessonId) {
-      message.textContent = "This lesson is not available yet.";
+    if (!skill) {
+      message.textContent = "This skill could not be found.";
+      return;
+    }
+
+    if (!skill.LessonId) {
+      message.textContent = "This skill does not have a lesson yet.";
       return;
     }
 
     const lesson = await loadLesson(skill.LessonId);
 
     if (!lesson) {
-      message.textContent = "This skill is no longer available.";
+      message.textContent = "The lesson for this skill could not be found.";
       return;
     }
     document.getElementById("lesson-name").textContent = lesson.Title;
