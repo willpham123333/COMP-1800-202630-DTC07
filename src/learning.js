@@ -94,9 +94,10 @@ export async function startSkill(user, skillId, skill) {
  * @param {string} taskId ID of the completed task, such as "task-1".
  * @param {string} taskName Task description stored alongside the completion IDs.
  * @param {number} total Number of steps in the loaded lesson.
+ * @param {boolean} hasQuiz Whether the lesson requires a quiz.
  * @returns {Promise<object>} Progress read after saving the task and any completion updates.
  */
-export async function completeTask(user, skillId, taskId, taskName, total) {
+export async function completeTask(user, skillId, taskId, taskName, total, hasQuiz) {
   const reference = progressRef(user, skillId);
   // Demo 09: arrayUnion prevents duplicate completion IDs.
   await setDoc(reference, {
@@ -106,16 +107,25 @@ export async function completeTask(user, skillId, taskId, taskName, total) {
   }, { merge: true });
   // Read after the write so the count includes the task just saved.
   const progress = await readProgress(user, skillId);
-  if (total <= 0 || countCompletedTasks(progress, total) !== total) return progress;
+  if (hasQuiz || total <= 0 || countCompletedTasks(progress, total) !== total) return progress;
 
+  return finishSkill(user, skillId, total);
+}
+
+export async function finishSkill(user, skillId, total, quizPassed = false) {
+  const reference = progressRef(user, skillId);
   const profile = doc(db, "USER", user.uid);
   await runTransaction(db, async transaction => {
-    const saved = await transaction.get(reference);
+    const progress = (await transaction.get(reference)).data();
+    if (total <= 0 || countCompletedTasks(progress, total) !== total) {
+      throw new Error("Complete all steps before finishing the skill.");
+    }
     const userProfile = await transaction.get(profile);
 
-    if (!saved.data()?.completedAt) {
+    if (!progress.completedAt || (quizPassed && !progress.quizPassed)) {
       transaction.update(reference, {
-        completedAt: serverTimestamp(),
+        completedAt: progress.completedAt ?? serverTimestamp(),
+        ...(quizPassed && { quizPassed: true }),
         updatedAt: serverTimestamp()
       });
     }
@@ -124,6 +134,10 @@ export async function completeTask(user, skillId, taskId, taskName, total) {
     }
   });
   return readProgress(user, skillId);
+}
+
+export function passQuiz(user, skillId, total) {
+  return finishSkill(user, skillId, total, true);
 }
 
 /**
@@ -157,7 +171,7 @@ export async function readSummary(user) {
       // Count the saved task IDs. A missing completedTasks field counts as zero.
       const count = countCompletedTasks(saved, total);
       completedTasks = completedTasks + count;
-      if (total > 0 && count === total) completed = completed + 1;
+      if (saved.completedAt) completed = completed + 1;
       else started = started + 1;
     }
   });

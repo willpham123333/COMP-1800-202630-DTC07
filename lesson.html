@@ -25,6 +25,20 @@
       <div id="lesson-bar" class="progress-bar bg-success" style="width: 0%"></div>
     </div>
     <div id="task-list" class="row g-3"></div>
+    <form id="quiz" class="card border-0 shadow-sm mt-4 p-4" hidden>
+      <fieldset>
+        <legend id="quiz-question" class="h5"></legend>
+        <div id="quiz-options" class="mb-3"></div>
+      </fieldset>
+      <div><button class="btn btn-dark rounded-pill" type="submit">Submit</button></div>
+      <p id="quiz-feedback" class="mt-2 mb-0" aria-live="polite"></p>
+    </form>
+    <template id="quiz-option">
+      <label class="d-block mb-2">
+        <input type="radio" name="quiz-answer" class="me-2" required>
+        <span></span>
+      </label>
+    </template>
     <template id="task-template">
       <div class="col-12">
         <div class="card border-0 shadow-sm">

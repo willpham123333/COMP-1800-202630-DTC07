@@ -1,4 +1,4 @@
-import { requireUser, readSummary, countCompletedTasks } from "./learning.js";
+import { requireUser, readSummary } from "./learning.js";
 
 // This async callback runs after Firebase confirms the user is signed in.
 requireUser(async function(user) {
@@ -21,7 +21,7 @@ requireUser(async function(user) {
       const link = card.querySelector("a");
       link.href = "lesson.html?docID=" + snapshot.id;
       if (record) {
-        link.textContent = total > 0 && countCompletedTasks(record, total) === total ? "Completed ✓" : "Continue";
+        link.textContent = record.completedAt ? "Completed ✓" : "Continue";
       }
       container.appendChild(card);
     });

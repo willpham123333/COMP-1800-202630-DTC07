@@ -26,7 +26,8 @@ requireUser(async function(user) {
         // Use an empty array if the record has no completedTasks field.
         count = countCompletedTasks(record, total);
         status = "In progress";
-        if (total > 0 && count === total) status = "Completed";
+        if (record.completedAt) status = "Completed";
+        else if (total > 0 && count === total) status = "Quiz pending";
       }
       const card = template.content.cloneNode(true);
       card.querySelector(".card-title").textContent = skill.name;
