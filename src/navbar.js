@@ -5,7 +5,7 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 // Demo 06: shared markup, then update controls after the auth check.
 const navbar = document.querySelector("nav");
 if (navbar) {
-    navbar.innerHTML = `
+  navbar.innerHTML = `
         <div class="container">
             <a class="navbar-brand fw-bold" href="index.html">
             <img src="images/logo.png" alt="Skillingo Logo" width="100">
@@ -27,22 +27,22 @@ if (navbar) {
                 </div>
             </div>
         </div>`;
-    onAuthStateChanged(auth, function (user) {
-        const controls = document.getElementById("auth-controls");
-        if (user) {
-            document.getElementById("navbar-user").textContent = user.displayName || user.email;
-            controls.innerHTML = '<button id="logout-button" class="btn btn-dark rounded-pill px-4" type="button">Sign Out</button>';
-            document.getElementById("logout-button").addEventListener("click", async function () {
-                try {
-                    await signOut(auth);
-                    window.location.href = "index.html";
-                } catch (error) {
-                    alert("Could not sign out. Please try again.");
-                }
-            });
-        } else {
-            document.getElementById("navbar-user").textContent = "";
-            controls.innerHTML = '<a class="btn btn-dark rounded-pill px-4" href="login.html">Sign In</a> <a class="btn btn-outline-dark rounded-pill px-4" href="signup.html">Sign Up</a>';
+  onAuthStateChanged(auth, function(user) {
+    const controls = document.getElementById("auth-controls");
+    if (user) {
+      document.getElementById("navbar-user").textContent = user.displayName || user.email;
+      controls.innerHTML = '<button id="logout-button" class="btn btn-dark rounded-pill px-4" type="button">Sign Out</button>';
+      document.getElementById("logout-button").addEventListener("click", async function() {
+        try {
+          await signOut(auth);
+          window.location.href = "index.html";
+        } catch (error) {
+          alert("Could not sign out. Please try again.");
         }
-    });
+      });
+    } else {
+      document.getElementById("navbar-user").textContent = "";
+      controls.innerHTML = '<a class="btn btn-dark rounded-pill px-4" href="login.html">Sign In</a> <a class="btn btn-outline-dark rounded-pill px-4" href="signup.html">Sign Up</a>';
+    }
+  });
 }

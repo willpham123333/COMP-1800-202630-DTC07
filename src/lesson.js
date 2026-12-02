@@ -9,115 +9,115 @@ const message = document.getElementById("lesson-message");
 let saving = false;
 
 async function loadLesson(lessonId) {
-    const snapshot = await getDoc(doc(db, "Lessons", lessonId));
-    console.log(snapshot.data());
-    return snapshot.data();
+  const snapshot = await getDoc(doc(db, "Lessons", lessonId));
+  console.log(snapshot.data());
+  return snapshot.data();
 }
 
 function displayTasks(progress, lesson, user) {
-    const completed = progress.completedTasks || [];
-    const tasks = lesson.Steps;
-    const container = document.getElementById("task-list");
-    const template = document.getElementById("task-template");
+  const completed = progress.completedTasks || [];
+  const tasks = lesson.Steps;
+  const container = document.getElementById("task-list");
+  const template = document.getElementById("task-template");
 
-    container.innerHTML = "";
+  container.innerHTML = "";
 
-    for (let i = 0; i < tasks.length; i++) {
-        const card = template.content.cloneNode(true);
+  for (let i = 0; i < tasks.length; i++) {
+    const card = template.content.cloneNode(true);
 
-        card.querySelector(".task-title").textContent = "Step " + (i + 1);
+    card.querySelector(".task-title").textContent = "Step " + (i + 1);
 
-        const description = card.querySelector(".task-description");
-        const button = card.querySelector("button");
+    const description = card.querySelector(".task-description");
+    const button = card.querySelector("button");
 
-        description.textContent = tasks[i];
-        description.classList.add("d-none");
-        button.textContent = "Start Task";
+    description.textContent = tasks[i];
+    description.classList.add("d-none");
+    button.textContent = "Start Task";
 
-        if (completed.includes("task-" + (i + 1))) {
-            button.textContent = "Completed";
-            button.disabled = true;
-            description.classList.remove("d-none");
-        } else if (!isUnlocked(i, completed)) {
-            button.textContent = "Locked";
-            button.disabled = true;
-        }
-
-        button.addEventListener("click", async function () {
-            if (button.textContent === "Start Task") {
-                description.classList.remove("d-none");
-                button.textContent = "Complete Task";
-            } else {
-                const updatedProgress = await completeTask(
-                    user, skillId, "task-" + (i + 1), tasks[i]
-                );
-
-                displayTasks(updatedProgress, lesson, user);
-                displayProgress(updatedProgress, lesson);
-            }
-        });
-
-        container.appendChild(card);
+    if (completed.includes("task-" + (i + 1))) {
+      button.textContent = "Completed";
+      button.disabled = true;
+      description.classList.remove("d-none");
+    } else if (!isUnlocked(i, completed)) {
+      button.textContent = "Locked";
+      button.disabled = true;
     }
+
+    button.addEventListener("click", async function() {
+      if (button.textContent === "Start Task") {
+        description.classList.remove("d-none");
+        button.textContent = "Complete Task";
+      } else {
+        const updatedProgress = await completeTask(
+          user, skillId, "task-" + (i + 1), tasks[i]
+        );
+
+        displayTasks(updatedProgress, lesson, user);
+        displayProgress(updatedProgress, lesson);
+      }
+    });
+
+    container.appendChild(card);
+  }
 }
 function displayProgress(progress, lesson) {
-    const completed = progress.completedTasks.length;
-    const total = lesson.Steps.length;
-    const percent = completed / total * 100;
+  const completed = progress.completedTasks.length;
+  const total = lesson.Steps.length;
+  const percent = completed / total * 100;
 
-   document.getElementById("lesson-progress").textContent =
+  document.getElementById("lesson-progress").textContent =
     `${completed} of ${total} tasks complete`;
 
-    document.getElementById("lesson-bar").style.width = percent + "%";
+  document.getElementById("lesson-bar").style.width = percent + "%";
 
-    if (completed === total) {
-        document.getElementById("skill-badge").classList.remove("d-none");
-    } else {
-        document.getElementById("skill-badge").classList.add("d-none");
-    }
+  if (completed === total) {
+    document.getElementById("skill-badge").classList.remove("d-none");
+  } else {
+    document.getElementById("skill-badge").classList.add("d-none");
+  }
 }
 
 function isUnlocked(index, completed) {
-    if (index === 0) {
-        return true;
-    }
+  if (index === 0) {
+    return true;
+  }
 
-    return completed.includes("task-" + index);
+  return completed.includes("task-" + index);
 }
 
-requireUser(async function (user) {
-    if (!skillId) {
-        message.textContent = "Choose an available skill from the Skills page.";
-        return;
-    }   
-    try {
-        const snapshot = await getDoc(doc(db, "skills", skillId));
-const skill = snapshot.data();
-
-if (!skill || !skill.LessonId) {
-    message.textContent = "This lesson is not available yet.";
+requireUser(async function(user) {
+  if (!skillId) {
+    message.textContent = "Choose an available skill from the Skills page.";
     return;
-}
+  }
+  try {
+    const snapshot = await getDoc(doc(db, "skills", skillId));
+    const skill = snapshot.data();
 
-const lesson = await loadLesson(skill.LessonId);
-
-        if (!lesson) {
-            message.textContent = "This skill is no longer available.";
-            return;
-        }
-        document.getElementById("lesson-name").textContent = lesson.Title;
-        document.getElementById("lesson-description").textContent = lesson.description;
-        const progress = await startSkill(user, skillId, {
-    name: lesson.Title,
-    description: lesson.description,
-    difficulty: lesson.difficulty,
-    duration: lesson.duration
-});
-        message.textContent = "Progress saved. Complete the tasks in order at your own pace.";
-        displayTasks(progress, lesson, user);
-        displayProgress(progress, lesson);
-    } catch (error) {
-        message.textContent = "Could not load your saved progress. Please refresh to try again.";
-        console.error(error);
+    if (!skill || !skill.LessonId) {
+      message.textContent = "This lesson is not available yet.";
+      return;
     }
+
+    const lesson = await loadLesson(skill.LessonId);
+
+    if (!lesson) {
+      message.textContent = "This skill is no longer available.";
+      return;
+    }
+    document.getElementById("lesson-name").textContent = lesson.Title;
+    document.getElementById("lesson-description").textContent = lesson.description;
+    const progress = await startSkill(user, skillId, {
+      name: lesson.Title,
+      description: lesson.description,
+      difficulty: lesson.difficulty,
+      duration: lesson.duration
+    });
+    message.textContent = "Progress saved. Complete the tasks in order at your own pace.";
+    displayTasks(progress, lesson, user);
+    displayProgress(progress, lesson);
+  } catch (error) {
+    message.textContent = "Could not load your saved progress. Please refresh to try again.";
+    console.error(error);
+  }
 });
