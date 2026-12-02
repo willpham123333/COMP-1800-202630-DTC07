@@ -90,7 +90,7 @@ export async function startSkill(user, skillId, skill) {
       owner: user.uid,
       skillId: skillId,
       name: skill.name,
-      completedTasks: arrayUnion(),
+      completedTasks: [],
       startedAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true });
