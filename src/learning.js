@@ -6,28 +6,6 @@ import { auth, db } from "./firebaseAPI.js";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, setDoc, arrayUnion, serverTimestamp, runTransaction } from "firebase/firestore";
 
-// Starter task text belongs to the interface; completions are stored per user.
-const starterTasks = {
-  "cooking-basics": [
-    "Wash your hands and clean the kitchen work surface.",
-    "Choose a simple recipe and gather its ingredients and equipment.",
-    "Prepare the recipe, following its cooking and food safety instructions.",
-    "Clean the equipment and store leftovers safely."
-  ],
-  "household-basics": [
-    "Choose one small area of your home to tidy.",
-    "Sort the items and return them to their proper places.",
-    "Clean the surfaces using the product label instructions.",
-    "Make a weekly reminder to maintain this area."
-  ],
-  "time-management": [
-    "List the tasks you need to finish today.",
-    "Choose your most important task and estimate how long it will take.",
-    "Schedule a focused work session and complete that task.",
-    "Review your day and plan one improvement for tomorrow."
-  ]
-};
-
 /**
  * Registers a Firebase sign-in listener and redirects signed-out visitors to login.
  * This function sets up the listener immediately. Firebase reports the user later.
@@ -44,13 +22,23 @@ export function requireUser(callback) {
   });
 }
 
-/**
- * Synchronously looks up the local task list and returns an empty array for an unknown ID.
- * @param {string} skillId Firestore skill document ID, such as "cooking-basics".
- * @returns {string[]} Task descriptions from starterTasks.
- */
-export function tasksFor(skillId) {
-  return starterTasks[skillId] || [];
+export async function loadLesson(lessonId) {
+  const snapshot = await getDoc(doc(db, "Lessons", lessonId));
+  return snapshot.data();
+}
+
+export async function readLessonTaskCounts() {
+  const lessons = await getDocs(collection(db, "Lessons"));
+  return new Map(lessons.docs.map(lesson => [lesson.id, lesson.data().Steps?.length ?? 0]));
+}
+
+export function countCompletedTasks(progress, total) {
+  const completed = new Set(progress?.completedTasks || []);
+  let count = 0;
+  for (let i = 1; i <= total; i++) {
+    if (completed.has("task-" + i)) count++;
+  }
+  return count;
 }
 
 /**
@@ -100,14 +88,15 @@ export async function startSkill(user, skillId, skill) {
 }
 
 /**
- * Saves a task and checks whether the completed task count matches the local task count.
+ * Saves a task and checks whether the completed task count matches the lesson task count.
  * @param {import("firebase/auth").User} user Signed-in user completing the task.
  * @param {string} skillId ID of the skill containing the task.
  * @param {string} taskId ID of the completed task, such as "task-1".
  * @param {string} taskName Task description stored alongside the completion IDs.
+ * @param {number} total Number of steps in the loaded lesson.
  * @returns {Promise<object>} Progress read after saving the task and any completion updates.
  */
-export async function completeTask(user, skillId, taskId, taskName) {
+export async function completeTask(user, skillId, taskId, taskName, total) {
   const reference = progressRef(user, skillId);
   // Demo 09: arrayUnion prevents duplicate completion IDs.
   await setDoc(reference, {
@@ -117,7 +106,7 @@ export async function completeTask(user, skillId, taskId, taskName) {
   }, { merge: true });
   // Read after the write so the count includes the task just saved.
   const progress = await readProgress(user, skillId);
-  if (progress.completedTasks.length !== tasksFor(skillId).length) return progress;
+  if (total <= 0 || countCompletedTasks(progress, total) !== total) return progress;
 
   const profile = doc(db, "USER", user.uid);
   await runTransaction(db, async transaction => {
@@ -143,8 +132,11 @@ export async function completeTask(user, skillId, taskId, taskName) {
  * @returns {Promise<object>} Skill snapshots, progress indexed by skill ID, counts, and a percentage.
  */
 export async function readSummary(user) {
-  const skills = await getDocs(collection(db, "skills"));
-  const progress = await getDocs(collection(db, "USER", user.uid, "skills"));
+  const [skills, progress, lessonTaskCounts] = await Promise.all([
+    getDocs(collection(db, "skills")),
+    getDocs(collection(db, "USER", user.uid, "skills")),
+    readLessonTaskCounts()
+  ]);
   let completed = 0;
   let started = 0;
   let completedTasks = 0;
@@ -158,12 +150,12 @@ export async function readSummary(user) {
   // This synchronous callback combines one catalog document with its saved record.
   // A skill without a saved record contributes to the total but has zero completed tasks.
   skills.forEach(function(snapshot) {
-    const total = tasksFor(snapshot.id).length;
+    const total = lessonTaskCounts.get(snapshot.data().LessonId) ?? 0;
     const saved = records[snapshot.id];
     totalTasks = totalTasks + total;
     if (saved) {
       // Count the saved task IDs. A missing completedTasks field counts as zero.
-      const count = (saved.completedTasks || []).length;
+      const count = countCompletedTasks(saved, total);
       completedTasks = completedTasks + count;
       if (total > 0 && count === total) completed = completed + 1;
       else started = started + 1;
@@ -171,5 +163,5 @@ export async function readSummary(user) {
   });
   let percent = 0;
   if (totalTasks > 0) percent = completedTasks / totalTasks * 100;
-  return { skills, records, completed, started, percent, completedTasks, totalTasks };
+  return { skills, records, lessonTaskCounts, completed, started, percent, completedTasks, totalTasks };
 }
