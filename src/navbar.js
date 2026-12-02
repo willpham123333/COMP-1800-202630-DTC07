@@ -44,5 +44,13 @@ if (navbar) {
       document.getElementById("navbar-user").textContent = "";
       controls.innerHTML = '<a class="btn btn-dark rounded-pill px-4" href="login.html">Sign In</a> <a class="btn btn-outline-dark rounded-pill px-4" href="signup.html">Sign Up</a>';
     }
+
+    const currentPath = window.location.pathname.replace(/\/$/, "/index.html");
+    for (const link of navbar.querySelectorAll(".navbar-nav a")) {
+      const active = link.pathname === currentPath;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
   });
 }
