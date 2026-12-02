@@ -54,7 +54,7 @@ export function tasksFor(skillId) {
 }
 
 /**
- * Synchronously builds a reference to one UserProgress document. No database read occurs here.
+ * Builds a reference to USER/{uid}/skills/{skillId}.
  * @param {import("firebase/auth").User} user Signed-in user whose uid identifies the owner.
  * @param {string} skillId Skill document ID used as the progress document ID.
  * @returns {import("firebase/firestore").DocumentReference} Reference used by getDoc and setDoc.
@@ -137,7 +137,6 @@ export async function completeTask(user, skillId, taskId, taskName) {
  */
 export async function readSummary(user) {
   const skills = await getDocs(collection(db, "skills"));
-  // This summary currently reads USER/{uid}/skills. Individual progress is written under UserProgress.
   const progress = await getDocs(collection(db, "USER", user.uid, "skills"));
   let completed = 0;
   let started = 0;
