@@ -1,11 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
-  match / databases / { database } / documents {
+  match /databases/{database}/documents {
 
-    match / skills / { id }  { allow read: if true; }
-    match / Lessons / { id } { allow read: if request.auth != null; }
+    match /skills/{id} { allow read: if true; }
+    match /Lessons/{id} { allow read: if request.auth != null; }
 
-    match / USER / { uid } {
+    match /USER/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
 
       allow create: if request.auth != null && request.auth.uid == uid
@@ -17,18 +17,19 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['badges'])
         && request.resource.data.badges.hasAll(resource.data.badges);
 
-      match / skills / { skillId } {
+      match /skills/{skillId} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(
             ['owner', 'skillId', 'name', 'completedTasks',
-              'completedTaskNames', 'startedAt', 'updatedAt', 'completedAt'])
+              'completedTaskNames', 'startedAt', 'updatedAt', 'completedAt', 'quizPassed'])
+          && request.resource.data.get('quizPassed', true) == true
           && request.resource.data.owner == uid
           && request.resource.data.skillId == skillId
           && request.resource.data.updatedAt == request.time;
       }
     }
 
-    match / { document=**} { allow read, write: if false; }
+    match /{document=**} { allow read, write: if false; }
   }
 }
