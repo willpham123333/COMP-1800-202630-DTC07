@@ -19,16 +19,19 @@ function displayTasks(progress, lesson, user) {
   container.innerHTML = "";
 
   for (let i = 0; i < tasks.length; i++) {
+    const step = tasks[i];
+    const stepTitle = step?.title?.trim();
+    const stepDescription = typeof step === "string" ? step : (step?.description ?? "");
     const taskId = "task-" + (i + 1);
     let started = activeTask === taskId;
     const card = template.content.cloneNode(true);
 
-    card.querySelector(".task-title").textContent = "Step " + (i + 1);
+    card.querySelector(".task-title").textContent = stepTitle || `Step ${i + 1}`;
 
     const description = card.querySelector(".task-description");
     const button = card.querySelector("button");
 
-    description.textContent = tasks[i];
+    description.textContent = stepDescription;
     description.classList.add("d-none");
     button.textContent = "Start Task";
 
@@ -55,7 +58,7 @@ function displayTasks(progress, lesson, user) {
         saving = true;
         try {
           const updatedProgress = await completeTask(
-            user, skillId, taskId, tasks[i], tasks.length
+            user, skillId, taskId, stepTitle || stepDescription, tasks.length
           );
 
           sessionStorage.removeItem(activeTaskKey);
