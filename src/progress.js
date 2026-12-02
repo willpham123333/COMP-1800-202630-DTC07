@@ -1,5 +1,8 @@
+// These named imports use the helpers exported by the shared learning module.
 import { requireUser, readSummary, tasksFor } from "./learning.js";
 
+// This async callback receives the Firebase user from requireUser.
+// readSummary uses user.uid to look up progress. await gives us the resolved summary.
 requireUser(async function (user) {
     const message = document.getElementById("progress-message");
     try {
@@ -11,6 +14,8 @@ requireUser(async function (user) {
         document.getElementById("overall-bar").style.width = summary.percent + "%";
         const container = document.getElementById("progress-list");
         const template = document.getElementById("progress-template");
+        // This synchronous callback builds one card for each skill document.
+        // snapshot.id matches the key used in summary.records and in the lesson link.
         summary.skills.forEach(function (snapshot) {
             const skill = snapshot.data();
             const record = summary.records[snapshot.id];
@@ -18,6 +23,7 @@ requireUser(async function (user) {
             let count = 0;
             let status = "Not started";
             if (record) {
+                // Use an empty array if the record has no completedTasks field.
                 count = (record.completedTasks || []).length;
                 status = "In progress";
                 if (total > 0 && count === total) status = "Completed";
