@@ -44,10 +44,12 @@ function displayTasks(progress, lesson, user) {
     }
 
     button.addEventListener("click", async function() {
+      if (saving) return;
       if (button.textContent === "Start Task") {
         description.classList.remove("d-none");
         button.textContent = "Complete Task";
       } else {
+        saving = true;
         try {
           const updatedProgress = await completeTask(
             user, skillId, "task-" + (i + 1), tasks[i]
@@ -59,6 +61,8 @@ function displayTasks(progress, lesson, user) {
         } catch (error) {
           message.textContent = "Could not save your progress. Please try again.";
           console.error(error);
+        } finally {
+          saving = false;
         }
       }
     });
