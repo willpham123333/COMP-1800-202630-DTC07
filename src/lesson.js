@@ -48,12 +48,18 @@ function displayTasks(progress, lesson, user) {
         description.classList.remove("d-none");
         button.textContent = "Complete Task";
       } else {
-        const updatedProgress = await completeTask(
-          user, skillId, "task-" + (i + 1), tasks[i]
-        );
+        try {
+          const updatedProgress = await completeTask(
+            user, skillId, "task-" + (i + 1), tasks[i]
+          );
 
-        displayTasks(updatedProgress, lesson, user);
-        displayProgress(updatedProgress, lesson);
+          message.textContent = "Progress saved. Complete the tasks in order at your own pace.";
+          displayTasks(updatedProgress, lesson, user);
+          displayProgress(updatedProgress, lesson);
+        } catch (error) {
+          message.textContent = "Could not save your progress. Please try again.";
+          console.error(error);
+        }
       }
     });
 
