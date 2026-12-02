@@ -4,7 +4,7 @@
 // returns a Promise, and await pauses that function until the operation settles.
 import { auth, db } from "./firebaseAPI.js";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, doc, getDoc, getDocs, setDoc, arrayUnion, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, setDoc, arrayUnion, serverTimestamp, runTransaction } from "firebase/firestore";
 
 // Starter task text belongs to the interface; completions are stored per user.
 const starterTasks = {
@@ -105,29 +105,36 @@ export async function startSkill(user, skillId, skill) {
  * @param {string} skillId ID of the skill containing the task.
  * @param {string} taskId ID of the completed task, such as "task-1".
  * @param {string} taskName Task description stored alongside the completion IDs.
- * @returns {Promise<object>} Progress read after saving the task and before the completion and badge writes.
+ * @returns {Promise<object>} Progress read after saving the task and any completion updates.
  */
 export async function completeTask(user, skillId, taskId, taskName) {
+  const reference = progressRef(user, skillId);
   // Demo 09: arrayUnion prevents duplicate completion IDs.
-  await setDoc(progressRef(user, skillId), {
+  await setDoc(reference, {
     completedTasks: arrayUnion(taskId),
     completedTaskNames: arrayUnion(taskName),
     updatedAt: serverTimestamp()
   }, { merge: true });
   // Read after the write so the count includes the task just saved.
   const progress = await readProgress(user, skillId);
-  if (progress.completedTasks.length === tasksFor(skillId).length) {
-    if (!progress.completedAt) {
-      await setDoc(progressRef(user, skillId), {
-        completedAt: serverTimestamp()
-      }, { merge: true });
-    }
+  if (progress.completedTasks.length !== tasksFor(skillId).length) return progress;
 
-    await setDoc(doc(db, "USER", user.uid), {
-      badges: arrayUnion(skillId)
-    }, { merge: true });
-  }
-  return progress;
+  const profile = doc(db, "USER", user.uid);
+  await runTransaction(db, async transaction => {
+    const saved = await transaction.get(reference);
+    const userProfile = await transaction.get(profile);
+
+    if (!saved.data()?.completedAt) {
+      transaction.update(reference, {
+        completedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+    if (!userProfile.data()?.badges?.includes(skillId)) {
+      transaction.update(profile, { badges: arrayUnion(skillId) });
+    }
+  });
+  return readProgress(user, skillId);
 }
 
 /**
