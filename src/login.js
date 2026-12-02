@@ -2,6 +2,10 @@
 import { auth } from "./firebaseAPI.js";
 import { signInWithEmailAndPassword } from "firebase/auth";
 
+auth.authStateReady().then(() => {
+    if (auth.currentUser) window.location.replace("skill.html");
+});
+
 const loginForm = document.getElementById("login-form");
 
 loginForm.addEventListener("submit", async function(event) {
