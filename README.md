@@ -47,6 +47,12 @@ Once the application is running:
 ---
 
 
+## Lesson quizzes
+
+A lesson can include a `quiz` map with a `question`, an array of `options`, and a zero-based `answer` index. Learners complete the steps before taking the quiz and earn the skill badge after passing. Lessons without a valid quiz award the badge on the last step.
+
+Quiz answers are visible to signed-in users who inspect the lesson data. Answer validation happens in the browser.
+
 ## Project Structure
 
 ```
