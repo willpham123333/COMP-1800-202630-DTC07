@@ -16,12 +16,12 @@ requireUser(async function(user) {
     const container = document.getElementById("profile-badges");
 
     if (badges.length > 0) {
+      const skillNames = new Map(summary.skills.docs.map(skill => [skill.id, skill.data().name]));
       container.innerHTML = "";
 
       for (const badge of badges) {
         const element = document.createElement("p");
-        element.textContent = "🏅 " + badge.replaceAll("-", " ");
-        element.classList.add("text-capitalize");
+        element.textContent = "🏅 " + (skillNames.get(badge) || badge.replaceAll("-", " "));
         container.appendChild(element);
       }
     }
