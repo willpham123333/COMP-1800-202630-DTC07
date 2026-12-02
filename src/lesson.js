@@ -81,7 +81,7 @@ function displayTasks(progress, lesson, user) {
   }
 }
 function displayProgress(progress, lesson) {
-  const completed = progress.completedTasks.length;
+  const completed = (progress.completedTasks || []).length;
   const total = lesson.Steps.length;
   const percent = completed / total * 100;
 
