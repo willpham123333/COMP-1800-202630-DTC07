@@ -56,6 +56,8 @@ function displayTasks(progress, lesson, user) {
         button.textContent = "Complete Task";
       } else {
         saving = true;
+        button.disabled = true;
+        button.textContent = "Saving…";
         try {
           const updatedProgress = await completeTask(
             user, skillId, taskId, stepTitle || stepDescription, tasks.length
@@ -66,6 +68,8 @@ function displayTasks(progress, lesson, user) {
           displayTasks(updatedProgress, lesson, user);
           displayProgress(updatedProgress, lesson);
         } catch (error) {
+          button.disabled = false;
+          button.textContent = "Complete Task";
           message.textContent = "Could not save your progress. Please try again.";
           console.error(error);
         } finally {
