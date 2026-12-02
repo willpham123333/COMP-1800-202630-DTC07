@@ -1,6 +1,6 @@
 import { db } from "./firebaseAPI.js";
 import { doc, getDoc } from "firebase/firestore";
-import { requireUser, startSkill, completeTask } from "./learning.js";
+import { requireUser, startSkill, completeTask, loadLesson, countCompletedTasks } from "./learning.js";
 
 const params = new URL(window.location.href).searchParams;
 const skillId = params.get("docID");
@@ -8,15 +8,9 @@ console.log(skillId)
 const message = document.getElementById("lesson-message");
 let saving = false;
 
-async function loadLesson(lessonId) {
-  const snapshot = await getDoc(doc(db, "Lessons", lessonId));
-  console.log(snapshot.data());
-  return snapshot.data();
-}
-
 function displayTasks(progress, lesson, user) {
   const completed = progress.completedTasks || [];
-  const tasks = lesson.Steps;
+  const tasks = lesson.Steps ?? [];
   const container = document.getElementById("task-list");
   const template = document.getElementById("task-template");
 
@@ -49,7 +43,7 @@ function displayTasks(progress, lesson, user) {
         button.textContent = "Complete Task";
       } else {
         const updatedProgress = await completeTask(
-          user, skillId, "task-" + (i + 1), tasks[i]
+          user, skillId, "task-" + (i + 1), tasks[i], tasks.length
         );
 
         displayTasks(updatedProgress, lesson, user);
@@ -61,16 +55,16 @@ function displayTasks(progress, lesson, user) {
   }
 }
 function displayProgress(progress, lesson) {
-  const completed = progress.completedTasks.length;
-  const total = lesson.Steps.length;
-  const percent = completed / total * 100;
+  const total = lesson.Steps?.length ?? 0;
+  const completed = countCompletedTasks(progress, total);
+  const percent = total ? completed / total * 100 : 0;
 
   document.getElementById("lesson-progress").textContent =
     `${completed} of ${total} tasks complete`;
 
   document.getElementById("lesson-bar").style.width = percent + "%";
 
-  if (completed === total) {
+  if (total > 0 && completed === total) {
     document.getElementById("skill-badge").classList.remove("d-none");
   } else {
     document.getElementById("skill-badge").classList.add("d-none");

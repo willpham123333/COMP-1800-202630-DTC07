@@ -1,5 +1,5 @@
 // These named imports use the helpers exported by the shared learning module.
-import { requireUser, readSummary, tasksFor } from "./learning.js";
+import { requireUser, readSummary, countCompletedTasks } from "./learning.js";
 
 // This async callback receives the Firebase user from requireUser.
 // readSummary uses user.uid to look up progress. await gives us the resolved summary.
@@ -19,12 +19,12 @@ requireUser(async function(user) {
     summary.skills.forEach(function(snapshot) {
       const skill = snapshot.data();
       const record = summary.records[snapshot.id];
-      const total = tasksFor(snapshot.id).length;
+      const total = summary.lessonTaskCounts.get(skill.LessonId) ?? 0;
       let count = 0;
       let status = "Not started";
       if (record) {
         // Use an empty array if the record has no completedTasks field.
-        count = (record.completedTasks || []).length;
+        count = countCompletedTasks(record, total);
         status = "In progress";
         if (total > 0 && count === total) status = "Completed";
       }

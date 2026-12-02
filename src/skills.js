@@ -1,7 +1,7 @@
 // Named imports bring in the shared database, Firestore helpers, and learning functions.
 import { db } from "./firebaseAPI.js";
 import { collection, getDocs } from "firebase/firestore";
-import { requireUser, tasksFor } from "./learning.js";
+import { requireUser, readLessonTaskCounts } from "./learning.js";
 
 // This async callback runs after Firebase confirms the user is signed in.
 // requireUser supplies the signed-in user, but this page does not need that parameter.
@@ -9,7 +9,10 @@ import { requireUser, tasksFor } from "./learning.js";
 requireUser(async function() {
   const message = document.getElementById("skills-message");
   try {
-    const snapshots = await getDocs(collection(db, "skills"));
+    const [snapshots, lessonTaskCounts] = await Promise.all([
+      getDocs(collection(db, "skills")),
+      readLessonTaskCounts()
+    ]);
     const template = document.getElementById("skill-template");
     const container = document.getElementById("skills-list");
     container.innerHTML = "";
@@ -20,7 +23,7 @@ requireUser(async function() {
       const card = template.content.cloneNode(true);
       card.querySelector(".card-title").textContent = skill.name;
       card.querySelector(".card-text").textContent = skill.description;
-      card.querySelector(".task-count").textContent = tasksFor(snapshot.id).length + " tasks";
+      card.querySelector(".task-count").textContent = (lessonTaskCounts.get(skill.LessonId) ?? 0) + " tasks";
       card.querySelector("a").href = "lesson.html?docID=" + snapshot.id;
       container.appendChild(card);
     });
